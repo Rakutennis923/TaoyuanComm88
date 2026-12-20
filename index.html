@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>八德社區行情分析</title><style>
+<title>桃園社區行情分析</title><style>
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Noto Sans TC",sans-serif;background:#f6f8fb;color:#1c2b3a}
 header{background:linear-gradient(135deg,#0b5cad,#1293c7);color:#fff;padding:20px 16px}header h1{margin:0;font-size:24px}header p{margin:6px 0 0;opacity:.92;font-size:13px;line-height:1.6}
 main{max-width:980px;margin:auto;padding:14px}
@@ -14,10 +14,10 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:700;padding:10px 0;mi
 .tag{display:inline-block;color:#fff;border-radius:999px;padding:5px 10px;margin:3px;font-size:13px}.tag button{background:none;border:0;color:#fff;font-size:15px}
 .chk{display:flex;gap:8px;align-items:center;padding:9px 4px;border-bottom:1px solid #edf2f7}.scroll{max-height:340px;overflow:auto}
 footer{color:#61758a;font-size:12px;line-height:1.7;padding:20px 4px}svg{width:100%;height:auto}
-</style></head><body>
-<header><h1>🏘️ 八德社區行情分析</h1><p>273 個社區・2021–2026 六年行情・扣車位單價（萬/坪）<br>來源：5168 彙整內政部實價登錄等公開資料，查證日期 2026-12-20。樣本少者僅供參考。</p></header>
+#map{height:62vh;min-height:380px;border-radius:14px;z-index:0}.leaflet-container{font-family:inherit}</style><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script></head><body>
+<header><h1>🏘️ 桃園社區行情分析</h1><p>目前收錄八德 273 個社區，陸續擴充桃園其他區域・2021–2026 六年行情・扣車位單價（萬/坪）<br>來源：5168 彙整內政部實價登錄等公開資料，查證日期 2026-12-20。樣本少者僅供參考。</p></header>
 <main>
-<div class="tabs"><button id="tabList" class="on" onclick="show('list')">社區清單</button><button id="tabCmp" onclick="show('cmp')">曲線比較</button></div>
+<div class="tabs"><button id="tabList" class="on" onclick="show('list')">社區清單</button><button id="tabCmp" onclick="show('cmp')">曲線比較</button><button id="tabMap" onclick="show('map')">捷運地圖</button></div>
 <section id="viewList">
 <input type="search" id="q" placeholder="搜尋社區或路段" oninput="renderList()">
 <div class="pills" id="cats"></div><div id="count" class="muted"></div><div id="list"></div>
@@ -26,8 +26,14 @@ footer{color:#61758a;font-size:12px;line-height:1.7;padding:20px 4px}svg{width:1
 <section id="viewCmp" hidden>
 <div class="card"><h3>曲線比較（最多 4 個）</h3><div id="selTags"></div>
 <details id="cmpPick" open><summary id="cmpSum">已選 0/4・點開增減社區</summary>
-<input type="search" id="cq" placeholder="搜尋社區" oninput="renderPick()"><div class="scroll" id="pick"></div></details>
+<div class="pills" id="cmpCats"></div><div class="pills" id="cmpAges"></div><input type="search" id="cq" placeholder="搜尋社區或路段" oninput="renderPick()"><div class="muted" id="pickCount"></div><div class="scroll" id="pick"></div></details>
 <div id="cmpChart"></div><div id="cmpTable"></div></div></section>
+<section id="viewMap" hidden><div class="card"><h3>捷運步行地圖</h3>
+<div class="pills" id="mapMode"><button data-m="unit" class="on" onclick="setMapMode('unit')">單價（萬/坪）</button><button data-m="total" onclick="setMapMode('total')">總價（萬）</button></div>
+<div class="pills" id="mapYears"></div>
+<div id="map"></div><p class="muted" id="mapNote"></p>
+<details id="mapDrawer"><summary>社區清單（搜尋）</summary><input type="search" id="mq" placeholder="搜尋社區" oninput="renderMapList()"><div class="scroll" id="mapList"></div></details>
+</div></section>
 <footer>口徑：單價為扣車位單價（萬/坪）；排除特殊交易、車位-only、1 樓店面與含車位未拆價樣本；預售為簽約價並標示。查不到的年份留空不捏造。<br>這是靜態版：資料內嵌於 index.html（另附 data.json）。更新方式：在 Muse 社區行情分析空間更新資料後，重新匯出並推送本 repo。</footer>
 </main>
 <script>
@@ -38,8 +44,8 @@ const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&g
 const fmt=v=>v==null?"近一年無數據":Number(v).toFixed(1)+" 萬/坪";
 document.getElementById('cats').innerHTML=CATS.map(c=>`<button data-c="${c}" class="${c==cat?'on':''}" onclick="setCat('${c}')">${c}${c=='全部'?' '+DATA.length:' '+(DATA.filter(x=>x.category==c).length)}</button>`).join('');
 function setCat(c){cat=c;document.querySelectorAll('#cats button').forEach(b=>b.classList.toggle('on',b.dataset.c==c));renderList()}
-function show(v){for(const [id,on] of [['viewList',v=='list'],['viewDetail',v=='detail'],['viewCmp',v=='cmp']])document.getElementById(id).hidden=!on;
-document.getElementById('tabList').classList.toggle('on',v!='cmp');document.getElementById('tabCmp').classList.toggle('on',v=='cmp');window.scrollTo(0,0)}
+function show(v){for(const [id,on] of [['viewList',v=='list'],['viewDetail',v=='detail'],['viewCmp',v=='cmp'],['viewMap',v=='map']])document.getElementById(id).hidden=!on;
+document.getElementById('tabList').classList.toggle('on',v=='list'||v=='detail');document.getElementById('tabCmp').classList.toggle('on',v=='cmp');document.getElementById('tabMap').classList.toggle('on',v=='map');if(v=='map')setTimeout(initMap,50);window.scrollTo(0,0)}
 function trend(c){const s=[...c.stats].sort((a,b)=>a.year-b.year);if(s.length<2)return'';const d=(s.at(-1).medianPrice/s[0].medianPrice-1)*100;return `<span class="badge">${s[0].year}→${s.at(-1).year} ${d>=0?'▲':'▼'} ${Math.abs(d).toFixed(1)}%</span>`}
 function renderList(){const q=document.getElementById('q').value.trim();
 const rows=DATA.filter(c=>(cat=='全部'||c.category==cat)&&(!q||c.name.includes(q)||(c.road||'').includes(q)));
@@ -66,8 +72,18 @@ ${[...c.sales].sort((a,b)=>b.dealDate.localeCompare(a.dealDate)).map(x=>`<tr><td
 ${c.anchors.length?`<details><summary>同坪型成交錨點（${c.anchors.length} 筆）</summary><table><tr><th>年月</th><th>坪型</th><th>總價(萬)</th><th>備註</th></tr>${c.anchors.map(a=>`<tr><td>${esc(a.dealDate)}</td><td>${esc(a.label)}</td><td>${a.priceWan}</td><td>${esc(a.note||'')}</td></tr>`).join('')}</table></details>`:''}
 <p class="muted">口徑：${esc(c.caliberNote||'扣車位單價；排除特殊交易、車位-only、1樓店面、含車位未拆價。')}<br>備註：${esc(c.note||'')}<br>來源：${esc(c.sourceNote||'5168 彙整內政部實價登錄')}・更新 ${esc(c.dataUpdatedAt||'2026-12-20')}</p></div>`;show('detail')}
 const COLORS=['#0b5cad','#d64545','#1a936f','#e07b24'];
+let cmpCat='全部',cmpAge='屋齡不限';
+const AGES=['屋齡不限','預售屋','10年內','11-20年','21-30年','30年以上'];
+function ageOf(c){const m=String(c.ageNote||'').match(/(\d+(?:\.\d+)?)\s*年/);return m?+m[1]:null}
+function ageOk(c){if(cmpAge=='屋齡不限')return true;if(cmpAge=='預售屋')return c.isPresale;const a=ageOf(c);if(a==null)return false;
+return cmpAge=='10年內'?a<=10:cmpAge=='11-20年'?a>10&&a<=20:cmpAge=='21-30年'?a>20&&a<=30:a>30}
+function renderCmpFilters(){
+document.getElementById('cmpCats').innerHTML=CATS.map(c=>`<button data-c="${c}" class="${c==cmpCat?'on':''}" onclick="cmpCat='${c}';renderCmpFilters();renderPick()">${c} ${c=='全部'?DATA.length:DATA.filter(x=>x.category==c).length}</button>`).join('');
+document.getElementById('cmpAges').innerHTML=AGES.map(a=>`<button class="${a==cmpAge?'on':''}" onclick="cmpAge='${a}';renderCmpFilters();renderPick()">${a}</button>`).join('')}
 function renderPick(){const q=document.getElementById('cq').value.trim();
-document.getElementById('pick').innerHTML=DATA.filter(c=>!q||c.name.includes(q)).map(c=>`<label class="chk"><input type="checkbox" ${selected.includes(c.id)?'checked':''} onchange="toggleSel(${c.id},this.checked)"><span><b>${esc(c.name)}</b> <span class="muted">${esc(c.category)}・${fmt(c.recentAvgPrice)}</span></span></label>`).join('')}
+const rows=DATA.filter(c=>(cmpCat=='全部'||c.category==cmpCat)&&ageOk(c)&&(!q||c.name.includes(q)||(c.road||'').includes(q)));
+document.getElementById('pickCount').textContent=`符合 ${rows.length} 個，先選區域再勾選（最多 4 個）`;
+document.getElementById('pick').innerHTML=rows.map(c=>`<label class="chk"><input type="checkbox" ${selected.includes(c.id)?'checked':''} onchange="toggleSel(${c.id},this.checked)"><span><b>${esc(c.name)}</b> <span class="muted">${esc(c.category)}・${esc(c.ageNote||'')}・${fmt(c.recentAvgPrice)}</span></span></label>`).join('')||'<p class="muted">沒有符合的社區</p>'}
 function toggleSel(id,on){if(on){if(selected.length>=4){alert('最多選 4 個');renderPick();return}selected.push(id)}else selected=selected.filter(x=>x!=id);
 if(selected.length>=4)document.getElementById('cmpPick').open=false;renderCmp()}
 function renderCmp(){const cs=selected.map(id=>DATA.find(c=>c.id==id));
@@ -77,5 +93,28 @@ document.getElementById('cmpChart').innerHTML=cs.length?lineChart(cs.map((c,i)=>
 const years=[2021,2022,2023,2024,2025,2026];
 document.getElementById('cmpTable').innerHTML=cs.length?`<table><tr><th>社區</th><th>近一年</th>${years.map(y=>`<th>${y}</th>`).join('')}</tr>${cs.map((c,i)=>`<tr><td style="color:${COLORS[i]}"><b>${esc(c.name)}</b></td><td>${c.recentAvgPrice??'—'}</td>${years.map(y=>{const s=c.stats.find(x=>x.year==y);return `<td>${s?s.medianPrice+'（'+s.dealCount+'筆）':'—'}</td>`}).join('')}</tr>`).join('')}</table>`:'';
 renderPick()}
-renderList();renderCmp();
+
+let map=null,mapMarkers=[],mapMode='unit',mapYear='近一年';
+const YEARS=['近一年',2026,2025,2024,2023,2022,2021];
+function median(v){if(!v.length)return null;v=[...v].sort((a,b)=>a-b);return v.length%2?v[(v.length-1)/2]:(v[v.length/2-1]+v[v.length/2])/2}
+function mapPrice(c){if(mapMode=='unit'){if(mapYear=='近一年')return c.recentAvgPrice;const st=c.stats.find(x=>x.year==mapYear);return st?st.medianPrice:null}
+const rows=c.sales.filter(x=>x.totalPriceWan&&!x.isSpecial&&(mapYear=='近一年'||x.dealDate.startsWith(mapYear)));return median(rows.map(x=>x.totalPriceWan))}
+function setMapMode(m){mapMode=m;document.querySelectorAll('#mapMode button').forEach(b=>b.classList.toggle('on',b.dataset.m==m));drawMarkers()}
+function renderMapYears(){document.getElementById('mapYears').innerHTML=YEARS.map(y=>`<button class="${y==mapYear?'on':''}" onclick="mapYear=${typeof y=='string'?`'${y}'`:y};renderMapYears();drawMarkers()">${y}</button>`).join('')}
+function initMap(){renderMapYears();
+if(!map){map=L.map('map').setView([24.965,121.30],13);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors',maxZoom:19}).addTo(map)}
+map.invalidateSize();drawMarkers();renderMapList()}
+function drawMarkers(){if(!map)return;mapMarkers.forEach(m=>map.removeLayer(m));mapMarkers=[];
+const withCoord=DATA.filter(c=>c.lat&&c.lng);
+withCoord.forEach(c=>{const v=mapPrice(c);const label=v==null?'無數據':(mapMode=='unit'?Number(v).toFixed(1)+' 萬/坪':Math.round(v)+' 萬');
+const mk=L.circleMarker([c.lat,c.lng],{radius:8,color:'#0b5cad',weight:2,fillColor:'#1293c7',fillOpacity:.75}).addTo(map)
+.bindPopup(`<b>${esc(c.name)}</b><br>${esc(c.category)}・${esc(c.road||'')}<br>${mapYear} ${mapMode=='unit'?'單價':'總價中位'}：${label}<br>近一年平均：${fmt(c.recentAvgPrice)}<br>${esc(c.stationName||'')}<br><a href="#" onclick="detail(${c.id});return false">看詳情</a>`);
+mk._cid=c.id;mapMarkers.push(mk)});
+document.getElementById('mapNote').textContent=`已標記 ${withCoord.length} 個有座標社區；${DATA.length-withCoord.length} 個座標待查證未標記。點標記看名稱與價格。`}
+function renderMapList(){const q=(document.getElementById('mq').value||'').trim();
+const rows=DATA.filter(c=>!q||c.name.includes(q)||(c.road||'').includes(q)).slice(0,80);
+document.getElementById('mapList').innerHTML=rows.map(c=>`<div class="chk" style="cursor:pointer" onclick="focusMap(${c.id})"><span><b>${esc(c.name)}</b> <span class="muted">${esc(c.category)}・${fmt(c.recentAvgPrice)}${c.lat?'':'・座標待查證'}</span></span></div>`).join('')}
+function focusMap(id){const c=DATA.find(x=>x.id==id);if(!c.lat){detail(id);return}map.setView([c.lat,c.lng],16);const mk=mapMarkers.find(m=>m._cid==id);if(mk)mk.openPopup()}
+renderCmpFilters();renderList();renderCmp();
 </script></body></html>
