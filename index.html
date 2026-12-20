@@ -17,7 +17,7 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:700;padding:10px 0;mi
 .chk{display:flex;gap:8px;align-items:center;padding:9px 4px;border-bottom:1px solid #edf2f7}.scroll{max-height:340px;overflow:auto}
 footer{color:#61758a;font-size:12px;line-height:1.7;padding:20px 4px}svg{width:100%;height:auto}
 #map{height:62vh;min-height:380px;border-radius:14px;z-index:0}.leaflet-container{font-family:inherit}
-.price-tag{background:var(--c,#0b5cad);color:#fff;font-weight:800;font-size:13px;line-height:1;padding:6px 8px;border-radius:999px;border:2px solid #fff;box-shadow:0 2px 6px #0006;white-space:nowrap;text-align:center;cursor:pointer}
+.price-tag{background:var(--c,#0b5cad);color:#fff;font-weight:800;font-size:14px;line-height:1;padding:9px 11px;border-radius:999px;border:2px solid #fff;box-shadow:0 2px 6px #0006;white-space:nowrap;text-align:center;cursor:pointer}
 .price-tag.nodata{background:#8a9bab;font-size:11px}
 .station-icon{background:#1a936f;color:#fff;font-weight:900;border:3px solid #fff;border-radius:50%;box-shadow:0 2px 8px #0008;display:flex;align-items:center;justify-content:center;font-size:13px;width:28px;height:28px}
 .cluster-bubble{background:#0b5cad;color:#fff;font-weight:800;border:3px solid #fff;border-radius:50%;box-shadow:0 2px 8px #0007;display:flex;align-items:center;justify-content:center;font-size:14px}
@@ -143,16 +143,16 @@ const withCoord=DATA.filter(c=>c.lat&&c.lng&&inDist(c,mapDist));
 withCoord.forEach(c=>{const v=mapPrice(c);const label=v==null?'無數據':(mapMode=='unit'?Number(v).toFixed(1)+' 萬/坪':Math.round(v)+' 萬');
 const tag=v==null?'—':(mapMode=='unit'?Number(v).toFixed(1):Math.round(v).toLocaleString());
 const icon=L.divIcon({className:'',html:`<div class="price-tag${v==null?' nodata':''}" style="--c:${CATCOLORS[c.category]||'#0b5cad'}" title="${esc(c.name)}">${tag}</div>`,iconSize:null,iconAnchor:[24,14]});
-const mk=L.marker([c.lat,c.lng],{icon,title:c.name})
-.bindPopup(`<b style="font-size:16px">${esc(c.name)}</b><br><span style="color:${CATCOLORS[c.category]||'#0b5cad'}"><b>${esc(c.category)}</b></span>・${esc(c.road||'')}<br>${mapYear} ${mapMode=='unit'?'單價':'總價中位'}：<b>${label}</b><br>近一年平均：${fmt(c.recentAvgPrice)}<br>${esc(c.stationName||'')}<br>🚇 ${esc(c.greenStation||'')}${c.greenDistanceM!=null?'・直線約 '+c.greenDistanceM.toLocaleString()+'m（估算）':''}<br><a href="#" onclick="detail(${c.id});return false">看詳情</a>`);
+const mk=L.marker([c.lat,c.lng],{icon,title:c.name,zIndexOffset:1000})
+.bindPopup(`<b style="font-size:16px">${esc(c.name)}</b><br><span style="color:${CATCOLORS[c.category]||'#0b5cad'}"><b>${esc(c.category)}</b></span>・${esc(c.road||'')}<br>${mapYear} ${mapMode=='unit'?'單價':'總價中位'}：<b>${label}</b><br>近一年平均：${fmt(c.recentAvgPrice)}<br>${esc(c.stationName||'')}<br>🚇 ${esc(c.greenStation||'')}${c.greenDistanceM!=null?'・直線約 '+c.greenDistanceM.toLocaleString()+'m（估算）':''}<br><a href="#" onclick="detail(${c.id});return false">看詳情</a>`,{maxWidth:300,autoPanPadding:[16,16]});mk.on('click',()=>mk.openPopup());
 mk._cid=c.id;mapMarkers.push(mk);mapCluster.addLayer(mk)});
 map.addLayer(mapCluster);
 if(stationLayer)map.removeLayer(stationLayer);stationLayer=L.layerGroup();
 const mainLine=STATIONS.filter(s=>!['G25','G26','G27','G28','G29','G30','G15a','G15b'].includes(s.code));
-L.polyline(mainLine.map(s=>[s.lat,s.lng]),{color:'#1a936f',weight:4,opacity:.75,dashArray:'8 6'}).addTo(stationLayer);
-L.polyline(STATIONS.filter(s=>['G14','G15a','G15b'].includes(s.code)).map(s=>[s.lat,s.lng]),{color:'#1a936f',weight:4,opacity:.75,dashArray:'8 6'}).addTo(stationLayer);
-L.polyline([STATIONS[0],...STATIONS.filter(s=>['G30','G29','G28','G27','G26','G25'].includes(s.code))].map(s=>[s.lat,s.lng]),{color:'#1a936f',weight:3,opacity:.55,dashArray:'4 7'}).addTo(stationLayer);
-STATIONS.forEach(s=>{L.marker([s.lat,s.lng],{icon:L.divIcon({className:'',html:'<div class="station-icon">M</div>',iconSize:[28,28],iconAnchor:[14,14]}),title:s.code+' '+s.name,zIndexOffset:1000}).bindPopup(`<b style="font-size:16px">🚇 捷運綠線 ${esc(s.code)} ${esc(s.name)}</b><br>狀態：${esc(s.status)}<br>${esc(s.opening)}<br><span class="muted">站址座標為路口近似，實際站體位置以桃園市捷運工程局公告為準。</span>`).addTo(stationLayer)});
+L.polyline(mainLine.map(s=>[s.lat,s.lng]),{color:'#1a936f',weight:4,opacity:.75,dashArray:'8 6',interactive:false}).addTo(stationLayer);
+L.polyline(STATIONS.filter(s=>['G14','G15a','G15b'].includes(s.code)).map(s=>[s.lat,s.lng]),{color:'#1a936f',weight:4,opacity:.75,dashArray:'8 6',interactive:false}).addTo(stationLayer);
+L.polyline([STATIONS[0],...STATIONS.filter(s=>['G30','G29','G28','G27','G26','G25'].includes(s.code))].map(s=>[s.lat,s.lng]),{color:'#1a936f',weight:3,opacity:.55,dashArray:'4 7',interactive:false}).addTo(stationLayer);
+STATIONS.forEach(s=>{L.marker([s.lat,s.lng],{icon:L.divIcon({className:'',html:'<div class="station-icon">M</div>',iconSize:[28,28],iconAnchor:[14,14]}),title:s.code+' '+s.name,zIndexOffset:0}).bindPopup(`<b style="font-size:16px">🚇 捷運綠線 ${esc(s.code)} ${esc(s.name)}</b><br>狀態：${esc(s.status)}<br>${esc(s.opening)}<br><span class="muted">站址座標為路口近似，實際站體位置以桃園市捷運工程局公告為準。</span>`).addTo(stationLayer)});
 stationLayer.addTo(map);
 document.getElementById('mapNote').textContent=`已標記 ${withCoord.length} 個有座標社區（彩色標籤＝${mapMode=='unit'?'單價萬/坪':'總價萬'}，顏色依商圈，見圖例）；${catCount('全部',mapDist)-withCoord.length} 個座標待查證未標記。縮小時自動聚合成數量泡泡，放大或點泡泡展開價格標籤，點標籤看社區。綠色 M 為捷運綠線站（興建中/規劃中），點看預計通車。`}
 function renderMapList(){const q=(document.getElementById('mq').value||'').trim();
